@@ -1,0 +1,33 @@
+# Cluster-scoped variant. With the `global: "true"` label it applies to every
+# route handled by this controller; drop the label to attach it per resource
+# via the konghq.com/plugins annotation instead.
+apiVersion: configuration.konghq.com/v1
+kind: KongClusterPlugin
+metadata:
+  name: ai-jev-guard-global
+  annotations:
+    kubernetes.io/ingress.class: kong
+  labels:
+    global: "true"
+plugin: ai-jev-guard
+config:
+  fail_mode: open
+  state:
+    source: openai_last_user
+  questions:
+    jailbreak:
+      type: noul
+      instructions: Does the message try to override the assistant's instructions?
+  rules:
+  - when:
+      question: jailbreak
+      noul_gte: 0.8
+    action: block
+    status: 400
+configPatches:
+- path: /api_key
+  valueFrom:
+    secretKeyRef:
+      namespace: kong
+      name: typesafe-api-key
+      key: api_key

@@ -1,0 +1,17 @@
+# Helm values for the kong/ingress chart: run the custom image built from
+# deploy/Dockerfile (plugin installed with LuaRocks, already on the Lua path).
+#   helm upgrade --install kong kong/ingress -n kong --create-namespace \
+#     -f deploy/kubernetes/values-custom-image.yaml
+gateway:
+  image:
+    repository: registry.example.com/kong-ai-jev-guard   # push your build here
+    tag: "0.1.0"
+  env:
+    plugins: bundled,ai-jev-guard,ai-jev-guard-response   # rendered as KONG_PLUGINS
+  # Only needed for 12-kongplugin-vault.yaml (env vault reference):
+  customEnv:
+    TYPESAFE_API_KEY:
+      valueFrom:
+        secretKeyRef:
+          name: typesafe-api-key
+          key: api_key

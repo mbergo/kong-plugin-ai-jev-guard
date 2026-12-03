@@ -1,0 +1,6 @@
+# BuildKit picks this up for `docker build -f deploy/Dockerfile .`
+# Only ship what the image needs; never the local API key.
+*
+!kong-plugin-ai-jev-guard-0.1.0-1.rockspec
+!kong/plugins/ai-jev-guard/**
+!kong/plugins/ai-jev-guard-response/**

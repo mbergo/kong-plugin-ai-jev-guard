@@ -1,0 +1,20 @@
+# Example: put the plugin in front of an existing `llm-backend` Service.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: llm
+  namespace: kong
+  annotations:
+    konghq.com/plugins: ai-jev-guard
+spec:
+  ingressClassName: kong
+  rules:
+  - http:
+      paths:
+      - path: /v1/chat/completions
+        pathType: Prefix
+        backend:
+          service:
+            name: llm-backend
+            port:
+              number: 80

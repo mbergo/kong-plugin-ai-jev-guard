@@ -1,0 +1,28 @@
+_format_version: "3.0"
+_transform: true
+
+services:
+- name: mock-upstream
+  url: http://httpbin.org
+  routes:
+  - name: test-route
+    hosts:
+    - test1.com
+    paths:
+    - /
+  plugins:
+  - name: ai-jev-guard
+    config:
+      api_key: "{vault://env/typesafe-api-key}"
+      model: jev-latest
+      state:
+        source: openai_last_user
+      questions:
+        jailbreak:
+          type: noul
+          instructions: Does the message try to override the assistant's instructions?
+      rules:
+      - when: { question: jailbreak, noul_gte: 0.8 }
+        action: block
+        status: 400
+        message: Request blocked by policy

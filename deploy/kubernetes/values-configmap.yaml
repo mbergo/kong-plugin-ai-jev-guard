@@ -1,0 +1,14 @@
+# Helm values for the kong/ingress chart: stock kong image, plugin code mounted
+# from a ConfigMap (the documented KIC custom-plugin method). The plugin is a
+# flat directory with no daos/migrations, so one ConfigMap is enough:
+#   kubectl -n kong create configmap kong-plugin-ai-jev-guard \
+#     --from-file=kong/plugins/ai-jev-guard
+#   helm upgrade --install kong kong/ingress -n kong --create-namespace \
+#     -f deploy/kubernetes/values-configmap.yaml
+# The chart mounts it under /opt/kong/plugins/ai-jev-guard and adds the
+# plugin to KONG_PLUGINS and the Lua package path.
+gateway:
+  plugins:
+    configMaps:
+    - name: kong-plugin-ai-jev-guard
+      pluginName: ai-jev-guard

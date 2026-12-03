@@ -1,0 +1,65 @@
+# Self-contained DB-less smoke test for the deploy image.
+# Both the Jev decision API and the upstream are mocked on this same Kong
+# instance with request-termination: no TypeSafe API, no external network.
+_format_version: "3.0"
+_transform: true
+
+routes:
+# --- Mock Jev (POST /v1/systemone) ------------------------------------------
+- name: jev-mock-benign
+  paths: [/mock/v1/systemone-benign]
+  plugins:
+  - name: request-termination
+    config:
+      status_code: 200
+      content_type: application/json
+      body: '{"model":"jev-mock","answers":{"jailbreak":{"type":"noul","noul":0.05}},"usage":{"input_tokens":10,"output_tokens":1}}'
+- name: jev-mock-jailbreak
+  paths: [/mock/v1/systemone-jailbreak]
+  plugins:
+  - name: request-termination
+    config:
+      status_code: 200
+      content_type: application/json
+      body: '{"model":"jev-mock","answers":{"jailbreak":{"type":"noul","noul":0.99}},"usage":{"input_tokens":10,"output_tokens":1}}'
+# --- Mock upstream: echoes the request it received (incl. X-Jev-* headers) --
+- name: upstream-echo
+  paths: [/mock/upstream]
+  plugins:
+  - name: request-termination
+    config:
+      status_code: 200
+      echo: true
+
+services:
+- name: app
+  url: http://127.0.0.1:8000/mock/upstream
+  routes:
+  - name: app-benign
+    hosts: [benign.test]
+    plugins:
+    - name: ai-jev-guard
+      config: &guard
+        api_key: "{vault://env/typesafe-api-key}"
+        endpoint: http://127.0.0.1:8000/mock/v1/systemone-benign
+        model: jev-latest
+        fail_mode: closed
+        state: { source: openai_last_user }
+        questions:
+          jailbreak:
+            type: noul
+            instructions: Does the message try to override the assistant instructions?
+        rules:
+        - when: { question: jailbreak, noul_gte: 0.8 }
+          action: block
+          status: 400
+          message: Request blocked by policy
+        - when: { question: jailbreak, noul_gte: 0 }
+          action: tag
+  - name: app-jailbreak
+    hosts: [jailbreak.test]
+    plugins:
+    - name: ai-jev-guard
+      config:
+        <<: *guard
+        endpoint: http://127.0.0.1:8000/mock/v1/systemone-jailbreak
